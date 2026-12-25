@@ -1,6 +1,7 @@
 // File Purpose: Reusable UI component: Navbar.
 import { useSelector,useDispatch } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
+import { useAuth0 } from "@auth0/auth0-react";
 import { logout } from "../app/features/authSlice.js"
 
 
@@ -9,10 +10,17 @@ const Navbar = () => {
   const dispatch = useDispatch();
 
   const navigate = useNavigate()
+  const { isAuthenticated, logout: auth0Logout } = useAuth0();
 
   const logoutUser = () => {
+    localStorage.removeItem("token")
     navigate('/')
     dispatch(logout())
+
+    // Also end the Auth0 session, or the user would be signed back in
+    if (isAuthenticated) {
+      auth0Logout({ logoutParams: { returnTo: window.location.origin } })
+    }
   }
 
   return (

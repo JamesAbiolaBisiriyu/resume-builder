@@ -11,36 +11,63 @@ import api from "./configs/api";
 import { useCallback, useEffect } from "react";
 import { useDispatch } from "react-redux";
 import { login, setLoading } from "./app/features/authSlice.js";
-import { Toaster } from "react-hot-toast";
+import toast, { Toaster } from "react-hot-toast";
+import { useAuth0 } from "@auth0/auth0-react";
 
 const App = () => {
   const dispatch = useDispatch();
 
-  const getUserData = useCallback(async () => {
+  const {
+    isLoading: auth0Loading,
+    isAuthenticated,
+    error: auth0Error,
+    getAccessTokenSilently,
+  } = useAuth0();
+
+  const restoreSession = useCallback(async () => {
     const token = localStorage.getItem("token");
-    try {
-      if (token) {
+
+    if (token) {
+      try {
         const { data } = await api.get("/api/users/data", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          headers: { Authorization: `Bearer ${token}` },
         });
-        if (data.user) {
-          dispatch(login({ token, user: data.user }));
-        }
-        dispatch(setLoading(false));
-      } else {
-        dispatch(setLoading(false));
+        dispatch(login({ token, user: data.user }));
+        return;
+      } catch (error) {
+        console.log(error.message);
+        // Keep the token on network/server errors; drop it only if rejected
+        if (error.response?.status !== 401) return;
+        localStorage.removeItem("token");
       }
-    } catch (error) {
-      dispatch(setLoading(false));
-      console.log(error.message);
     }
-  }, [dispatch]);
+
+    if (!isAuthenticated) return;
+
+    // Signed in with Auth0: exchange its token for the app's own JWT
+    try {
+      const auth0Token = await getAccessTokenSilently();
+      const { data } = await api.post("/api/users/auth0", null, {
+        headers: { Authorization: `Bearer ${auth0Token}` },
+      });
+      localStorage.setItem("token", data.token);
+      dispatch(login(data));
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message || error.message || "Google login failed"
+      );
+    }
+  }, [dispatch, getAccessTokenSilently, isAuthenticated]);
 
   useEffect(() => {
-    getUserData();
-  }, [getUserData]);
+    // Wait until Auth0 has processed any login redirect
+    if (auth0Loading) return;
+    restoreSession().finally(() => dispatch(setLoading(false)));
+  }, [auth0Loading, restoreSession, dispatch]);
+
+  useEffect(() => {
+    if (auth0Error) toast.error(auth0Error.message);
+  }, [auth0Error]);
 
   return (
     <>
