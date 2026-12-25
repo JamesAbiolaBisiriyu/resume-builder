@@ -113,16 +113,9 @@ const Hero = () => {
         {/* ── Navbar ─────────────────────────────────────────────────────── */}
         <nav className="z-50 flex items-center justify-between w-full py-4 px-6 md:px-16 lg:px-24 xl:px-40 text-sm">
           {/* Logo */}
-          {/* <Link to="/" className="flex items-center gap-2">
-            <img src="/Logo1.png" alt="Resume Builder logo" className="h-11 w-auto" />
-          </Link> */}
-      <Link to="/" className="flex items-center gap-2">
-  <img 
-    src="/Logo1.png" 
-    alt="Resume Builder logo" 
-    className="h-24 sm:h-28 md:h-32 lg:h-36 xl:h-40 2xl:h-44 w-auto" 
-  />
-</Link>
+          <Link to="/" className="flex items-center gap-2">
+            <img src="/logo.svg" alt="Resume Builder logo" className="h-11 w-auto" />
+          </Link>
 
           {/* Desktop links */}
           <div className="hidden md:flex items-center gap-8 text-slate-700">
